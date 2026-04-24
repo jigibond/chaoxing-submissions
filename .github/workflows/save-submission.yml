@@ -1,0 +1,66 @@
+name: Save submission
+
+on:
+  workflow_dispatch:
+    inputs:
+      call:
+        required: true
+        type: string
+      need:
+        required: false
+        type: string
+      time:
+        required: false
+        type: string
+      size:
+        required: false
+        type: string
+      skills:
+        required: false
+        type: string
+      role:
+        required: false
+        type: string
+      supply:
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create markdown file
+        shell: bash
+        run: |
+          mkdir -p submissions
+          ts=$(date +"%Y%m%d_%H%M%S")
+          safe_call=$(echo "${{ inputs.call }}" | tr -cd '[:alnum:]_-')
+          if [ -z "$safe_call" ]; then safe_call="user"; fi
+          file="submissions/${ts}_${safe_call}.md"
+
+          cat > "$file" <<'EOF'
+          # 用户信息
+
+          | 字段 | 内容 |
+          |---|---|
+          | call | ${{ inputs.call }} |
+          | need | ${{ inputs.need }} |
+          | time | ${{ inputs.time }} |
+          | size | ${{ inputs.size }} |
+          | skills | ${{ inputs.skills }} |
+          | role | ${{ inputs.role }} |
+          | supply | ${{ inputs.supply }} |
+          EOF
+
+      - name: Commit file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add submissions/
+          git commit -m "add user submission" || exit 0
+          git push
